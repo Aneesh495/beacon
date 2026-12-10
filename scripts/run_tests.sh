@@ -28,9 +28,9 @@ echo "Using Godot binary: ${GODOT_BIN}"
 
 echo ""
 echo "=== Refreshing Godot Script Index ==="
-"${GODOT_BIN}" --headless --editor --quit > /dev/null 2>&1 || true
+cd "${ROOT_DIR}"
+"${GODOT_BIN}" --headless --editor --quit
 
 echo ""
 echo "=== Launching Headless Test Suite ==="
-cd "${ROOT_DIR}"
 "${GODOT_BIN}" --headless --no-header -s tests/test_runner.gd
