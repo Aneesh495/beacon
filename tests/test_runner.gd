@@ -62,10 +62,11 @@ func _run_all_tests() -> void:
 	]
 	
 	for suite_path in suites_to_run:
+		suite_count += 1
 		if ResourceLoader.exists(suite_path):
 			_execute_suite(suite_path)
 		else:
-			print(ANSI_GRAY + "  [SKIP] Suite file not yet present: " + suite_path.get_file() + ANSI_RESET)
+			_record_suite_error(suite_path, "Missing registered suite: " + suite_path)
 			
 	var elapsed_time_sec: float = (Time.get_ticks_msec() - start_time_ms) / 1000.0
 	
@@ -77,7 +78,7 @@ func _run_all_tests() -> void:
 	print("  Total Assertions:   %d" % total_assertions)
 	print("  Passed Assertions:  " + ANSI_GREEN + "%d" % total_passed_assertions + ANSI_RESET)
 	
-	if total_failed_assertions > 0:
+	if total_failed_assertions > 0 or suite_failed > 0:
 		print("  Failed Assertions:  " + ANSI_RED + "%d" % total_failed_assertions + ANSI_RESET)
 		print("\n" + ANSI_RED + "FAILURE DETAILS:" + ANSI_RESET)
 		for f in failure_log:
@@ -90,18 +91,20 @@ func _run_all_tests() -> void:
 		print(ANSI_CYAN + "========================================================================" + ANSI_RESET)
 		quit(0)
 
+func _record_suite_error(suite_path: String, message: String) -> void:
+	print(ANSI_RED + "  [ERROR] " + message + ANSI_RESET)
+	suite_failed += 1
+	failure_log.append({"suite": suite_path.get_file(), "test": "load", "line": 0, "message": message})
+
 func _execute_suite(suite_path: String) -> void:
-	suite_count += 1
 	var script: GDScript = load(suite_path)
 	if not script:
-		print(ANSI_RED + "  [ERROR] Could not load suite: " + suite_path + ANSI_RESET)
-		suite_failed += 1
+		_record_suite_error(suite_path, "Could not load suite: " + suite_path)
 		return
 		
 	var instance: Object = script.new()
 	if not instance:
-		print(ANSI_RED + "  [ERROR] Could not instantiate: " + suite_path + ANSI_RESET)
-		suite_failed += 1
+		_record_suite_error(suite_path, "Could not instantiate suite: " + suite_path)
 		return
 		
 	var suite_name: String = suite_path.get_file().get_basename()
