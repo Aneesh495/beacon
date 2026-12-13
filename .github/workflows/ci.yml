@@ -43,6 +43,9 @@ jobs:
           chmod +x /usr/local/bin/godot
           godot --version
 
+      - name: Verify that missing test suites fail
+        run: python3 scripts/check_missing_suite.py
+
       - name: Execute Beacon Headless Test Suite
         run: |
           godot --headless --path . --import --quit || true
