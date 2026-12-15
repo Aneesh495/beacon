@@ -54,4 +54,5 @@ jobs:
 
       - name: Execute Headless Digital Twin Simulation
         run: |
-          godot --headless --path . --quit-after 60
+          python3 scripts/test_headless_scene_smoke.py
+          python3 scripts/check_headless_scene.py
