@@ -34,12 +34,13 @@ jobs:
           python3 tools/scenario_synthesizer.py roundabout /tmp/test_roundabout.json 6
           test -f /tmp/test_roundabout.json
 
-      - name: Install Godot Engine 4.x Headless
+      # Godot 4.4 fixed the 4.3 dummy renderer mesh teardown errors (godotengine/godot#102261).
+      - name: Install Godot Engine 4.4.1 Headless
         run: |
           sudo apt-get update && sudo apt-get install -y wget unzip
-          wget https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          wget https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
           unzip godot.zip
-          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          sudo mv Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
           chmod +x /usr/local/bin/godot
           godot --version
 
