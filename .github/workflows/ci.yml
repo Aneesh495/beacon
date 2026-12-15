@@ -53,6 +53,9 @@ jobs:
           chmod +x scripts/run_tests.sh
           ./scripts/run_tests.sh
 
+      - name: Verify EKF benchmark threshold behavior
+        run: python3 scripts/check_ekf_profile.py
+
       - name: Execute Headless Digital Twin Simulation
         run: |
           python3 scripts/test_headless_scene_smoke.py

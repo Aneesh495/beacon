@@ -136,7 +136,20 @@ ALL TEST SUITES PASSED FLAWLESSLY.
 
 ## Performance Benchmarks
 
-Measured on standard host execution in headless mode:
+Portable CI verifies finite EKF state and covariance after the same 2,000-cycle
+workload. It reports throughput without comparing different hosts. To qualify a
+release, run on a quiet reference machine and retain the output, runner
+configuration, and a baseline from that same machine:
+
+```bash
+godot --headless --editor --quit
+godot --headless -s scripts/benchmark_ekf.gd '--' --min-hz=1500
+```
+
+The check discards one warm-up, measures three runs, and fails below the
+configured median. The example floor is the previous 1,500 Hz target; select
+the release floor against the reference runner. Without a floor the command
+reports diagnostic throughput only. The figures below are earlier measurements:
 
 | Benchmark Operation | Scale / Dataset | Throughput / Latency | Status |
 | :--- | :--- | :--- | :--- |
