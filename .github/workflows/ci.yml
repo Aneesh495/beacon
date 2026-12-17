@@ -49,7 +49,7 @@ jobs:
 
       - name: Execute Beacon Headless Test Suite
         run: |
-          godot --headless --path . --import --quit || true
+          python3 scripts/check_headless_scene.py --import-only
           chmod +x scripts/run_tests.sh
           ./scripts/run_tests.sh
 

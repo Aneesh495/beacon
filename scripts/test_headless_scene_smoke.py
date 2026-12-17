@@ -40,5 +40,39 @@ class HeadlessSceneSmokeTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
 
 
+class HeadlessImportSmokeTest(unittest.TestCase):
+    def run_import(self, corrupt):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "project.godot").write_text(
+                'config_version=5\n[application]\nconfig/name="Import smoke"\n',
+                encoding="utf-8",
+            )
+            if corrupt:
+                (root / "broken.png").write_bytes(b"not a PNG")
+            else:
+                (root / "valid.svg").write_text(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">'
+                    '<rect width="1" height="1"/></svg>',
+                    encoding="utf-8",
+                )
+            result = subprocess.run(
+                [sys.executable, str(CHECK), "--project-dir", directory, "--import-only"],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30,
+            )
+            return result, (root / "valid.svg.import").is_file()
+
+    def test_good_asset_is_imported(self):
+        result, imported = self.run_import(corrupt=False)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(imported, result.stdout)
+
+    def test_corrupt_asset_fails_the_gate_even_if_engine_exits_zero(self):
+        result, _ = self.run_import(corrupt=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Error importing 'res://broken.png'", result.stdout)
+        self.assertIn("Godot reported an error during asset import.", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
