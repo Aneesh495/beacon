@@ -30,6 +30,7 @@ jobs:
 
       - name: Verify Auxiliary Analytical Tooling
         run: |
+          python3 scripts/test_benchmark_runner.py
           python3 tools/frenet_trajectory_analyzer.py
           python3 tools/scenario_synthesizer.py roundabout /tmp/test_roundabout.json 6
           test -f /tmp/test_roundabout.json

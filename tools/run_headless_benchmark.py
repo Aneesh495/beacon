@@ -6,6 +6,7 @@ Automated orchestrator executing Beacon's benchmark suite headlessly.
 Parses output logs, measures runtime duration, and generates consolidated reports.
 """
 
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -16,9 +17,11 @@ def run_headless_tests() -> int:
     print("=" * 72)
     start_time = time.time()
     
-    cmd = ["./scripts/run_tests.sh"]
+    root = Path(__file__).resolve().parents[1]
+    cmd = [str(root / "scripts/run_tests.sh")]
     process = subprocess.Popen(
         cmd,
+        cwd=root,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True
@@ -47,7 +50,8 @@ def run_headless_tests() -> int:
     elapsed = time.time() - start_time
     
     print("\n" + "=" * 72)
-    print(f"BENCHMARK COMPLETE: {elapsed:.2f}s elapsed, {passed_suites} suites passed, {total_assertions} assertions.")
+    outcome = "FAILED" if process.returncode else "COMPLETE"
+    print(f"BENCHMARK {outcome}: {elapsed:.2f}s elapsed, {passed_suites} suites passed, {total_assertions} assertions.")
     print("=" * 72)
     
     return process.returncode
