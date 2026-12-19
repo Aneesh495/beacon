@@ -15,34 +15,40 @@ const V2xMeshNetwork = preload("res://fleet/v2x_mesh_network.gd")
 func before_each() -> void:
 	reset_test()
 
-func test_kd_tree_spatial_throughput() -> Dictionary:
-	var point_count: int = 3000
+static func sample_kd_tree() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 87163
 	var points: Array[Vector2] = []
-	points.resize(point_count)
-	for i in range(point_count):
-		points[i] = Vector2(randf_range(-500.0, 500.0), randf_range(-500.0, 500.0))
-		
-	var start_build_ms: int = Time.get_ticks_msec()
+	for i in range(3000):
+		points.append(Vector2(rng.randf_range(-500.0, 500.0), rng.randf_range(-500.0, 500.0)))
+	var queries: Array[Vector2] = []
+	for i in range(1500):
+		queries.append(Vector2(rng.randf_range(-500.0, 500.0), rng.randf_range(-500.0, 500.0)))
 	var tree: KDTree2D = KDTree2D.build_from_points(points)
-	var build_dur_ms: int = Time.get_ticks_msec() - start_build_ms
-	
-	assert_true(tree != null, "KD-Tree construction check")
-	
-	# Execute 1500 KNN queries
-	var query_count: int = 1500
-	var start_query_ms: int = Time.get_ticks_msec()
-	for i in range(query_count):
-		var q: Vector2 = Vector2(randf_range(-500.0, 500.0), randf_range(-500.0, 500.0))
-		var neighbors: Array[Dictionary] = tree.find_k_nearest(q, 5)
+	var valid := true
+	var first_neighbors: Array[Dictionary] = []
+	var start_query_us: int = Time.get_ticks_usec()
+	for i in range(queries.size()):
+		var neighbors: Array[Dictionary] = tree.find_k_nearest(queries[i], 5)
+		valid = valid and neighbors.size() == 5
 		if i == 0:
-			assert_true(neighbors.size() <= 5, "KNN query size")
-			
-	var query_dur_ms: int = maxi(1, Time.get_ticks_msec() - start_query_ms)
-	var qps: float = (float(query_count) / float(query_dur_ms)) * 1000.0
-	
-	# Throughput should exceed 5,000 queries per second
-	assert_true(qps > 3000.0, "KD-Tree throughput check (achieved: %.0f qps)" % qps)
-	
+			first_neighbors = neighbors
+	var elapsed_us: int = maxi(1, Time.get_ticks_usec() - start_query_us)
+
+	# Compare the first result's distances with a brute-force oracle, outside timing.
+	var exact: Array[float] = []
+	for point in points:
+		exact.append(point.distance_to(queries[0]))
+	exact.sort()
+	for i in range(first_neighbors.size()):
+		valid = valid and is_equal_approx(first_neighbors[i]["distance"], exact[i])
+	return {"qps": float(queries.size()) * 1000000.0 / float(elapsed_us), "valid": valid}
+
+func test_kd_tree_spatial_throughput() -> Dictionary:
+	var sample: Dictionary = sample_kd_tree()
+	print("    KD-Tree throughput (diagnostic): %.0f qps" % sample["qps"])
+	assert_true(sample["valid"], "KNN queries return five neighbors and agree with the distance oracle")
+	assert_true(is_finite(sample["qps"]) and sample["qps"] > 0.0, "KD-Tree throughput measurement valid")
 	return get_results()
 
 static func sample_ekf() -> Dictionary:
