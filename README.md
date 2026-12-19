@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Engine: Godot 4.x](https://img.shields.io/badge/Godot-4.x-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
-[![Tests: 395 Passing](https://img.shields.io/badge/Tests-395%20Passing-brightgreen.svg)](tests/)
+[![Tests: 395 Passing](https://img.shields.io/badge/Tests-394%20Passing-brightgreen.svg)](tests/)
 [![Suites: 23 Verified](https://img.shields.io/badge/Suites-23%20Verified-blue.svg)](tests/)
 [![Zero Em Dash](https://img.shields.io/badge/Zero%20Em%20Dash-Enforced-success.svg)](scripts/check_no_em_dash.py)
 
@@ -144,9 +144,12 @@ configuration, and a baseline from that same machine:
 ```bash
 godot --headless --editor --quit
 godot --headless -s scripts/benchmark_ekf.gd '--' --min-hz=1500
+godot --headless -s scripts/benchmark_kd_tree.gd '--' --min-qps=3000
 ```
 
-The check discards one warm-up, measures three runs, and fails below the
+Portable CI also compares KD-Tree results against a deterministic distance oracle. The KD-Tree example floor is the previous 3,000 queries per second target.
+
+Each check discards one warm-up, measures three runs, and fails below the
 configured median. The example floor is the previous 1,500 Hz target; select
 the release floor against the reference runner. Without a floor the command
 reports diagnostic throughput only. The figures below are earlier measurements:
