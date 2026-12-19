@@ -1,4 +1,5 @@
 """Exercise the CI startup check against real Godot scenes."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -72,6 +73,31 @@ class HeadlessImportSmokeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("Error importing 'res://broken.png'", result.stdout)
         self.assertIn("Godot reported an error during asset import.", result.stdout)
+
+
+class LocalRunnerImportTest(unittest.TestCase):
+    def test_runner_stops_after_zero_exit_import_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            engine = Path(directory) / "godot"
+            engine.write_text(
+                '#!/bin/sh\n'
+                'case "$*" in\n'
+                '  *--version*) echo "fake Godot";;\n'
+                '  *--import*|*--editor*) echo "ERROR: failed to import fixture";;\n'
+                '  *) echo "SUITE WAS LAUNCHED";;\n'
+                'esac\n',
+                encoding="utf-8",
+            )
+            engine.chmod(0o755)
+            env = {**os.environ, "PATH": f"{directory}{os.pathsep}{os.environ['PATH']}"}
+            result = subprocess.run(
+                ["bash", str(CHECK.with_name("run_tests.sh"))],
+                cwd=directory, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, timeout=30,
+            )
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Godot reported an error during asset import.", result.stdout)
+            self.assertNotIn("SUITE WAS LAUNCHED", result.stdout)
 
 
 if __name__ == "__main__":

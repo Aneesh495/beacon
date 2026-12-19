@@ -29,7 +29,7 @@ echo "Using Godot binary: ${GODOT_BIN}"
 echo ""
 echo "=== Refreshing Godot Script Index ==="
 cd "${ROOT_DIR}"
-"${GODOT_BIN}" --headless --editor --quit
+python3 "${SCRIPT_DIR}/check_headless_scene.py" --godot-bin "${GODOT_BIN}" --import-only
 
 echo ""
 echo "=== Launching Headless Test Suite ==="
