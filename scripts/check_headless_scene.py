@@ -8,12 +8,13 @@ import sys
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-dir", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--godot-bin", default="godot", help="Godot executable to run")
     parser.add_argument("--frames", type=int, default=60)
     parser.add_argument("--import-only", action="store_true", help="Import project assets without starting the main scene")
     args = parser.parse_args()
     mode = ["--import", "--quit"] if args.import_only else ["--quit-after", str(args.frames)]
     result = subprocess.run(
-        ["godot", "--headless", "--path", str(args.project_dir), *mode],
+        [args.godot_bin, "--headless", "--path", str(args.project_dir), *mode],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60,
     )
     print(result.stdout, end="")
