@@ -1,4 +1,6 @@
-"""Exercise the headless benchmark wrapper from outside the checkout."""
+"""Exercise headless benchmark and scenario CLIs outside the checkout."""
+
+import json
 
 from pathlib import Path
 import shutil
@@ -37,6 +39,23 @@ class BenchmarkRunnerTest(unittest.TestCase):
                 self.assertEqual(result.returncode, child_status, result.stderr)
                 self.assertIn(f"working directory: {root.resolve()}", result.stdout)
                 self.assertEqual("BENCHMARK COMPLETE" in result.stdout, child_status == 0)
+
+
+class ScenarioSynthesizerTest(unittest.TestCase):
+    def test_merge_keeps_the_full_requested_vehicle_count(self):
+        tool = RUNNER.with_name("scenario_synthesizer.py")
+        with TemporaryDirectory() as work:
+            for requested in (1, 5, 8):
+                with self.subTest(requested=requested):
+                    result = subprocess.run(
+                        [sys.executable, str(tool), "merge", "scenario.json", str(requested)],
+                        cwd=work, capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    scenario = json.loads(Path(work, "scenario.json").read_text())
+                    self.assertEqual(scenario["scenario_id"], f"procedural_merge_{requested}v")
+                    self.assertEqual(len(scenario["vehicles"]), requested)
+                    self.assertIn(f"({requested} vehicles)", result.stdout)
 
 
 if __name__ == "__main__":
