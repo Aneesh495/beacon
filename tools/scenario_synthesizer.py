@@ -104,7 +104,9 @@ def main():
     if scenario_type == "roundabout":
         data = generate_roundabout_scenario(num_vehicles=count)
     elif scenario_type == "merge":
-        data = generate_highway_merge_scenario(mainline_count=count // 2, ramp_count=count // 2)
+        # Keep all requested vehicles; an odd extra stays on the mainline.
+        ramp_count = count // 2
+        data = generate_highway_merge_scenario(mainline_count=count - ramp_count, ramp_count=ramp_count)
     else:
         print(f"Unknown scenario type: {scenario_type}", file=sys.stderr)
         sys.exit(1)
