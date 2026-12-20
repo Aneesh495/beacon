@@ -1,13 +1,41 @@
 """Exercise the CI startup check against real Godot scenes."""
+import contextlib
+import io
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import check_headless_scene
 
 
 CHECK = Path(__file__).with_name("check_headless_scene.py")
+
+
+class LauncherFailureTest(unittest.TestCase):
+    def test_nonpositive_frame_counts_do_not_start_godot(self):
+        for frames in ("0", "-1"):
+            with self.subTest(frames=frames), patch.object(
+                sys, "argv", [str(CHECK), "--frames", frames]
+            ), patch.object(subprocess, "run") as launch, contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    check_headless_scene.main()
+                self.assertEqual(error.exception.code, 2)
+                launch.assert_not_called()
+
+    def test_hung_engine_reports_operation_and_keeps_partial_output(self):
+        for mode, operation in (([], "main scene startup"), (["--import-only"], "asset import")):
+            with self.subTest(mode=mode), patch.object(sys, "argv", [str(CHECK), *mode]), patch.object(
+                subprocess, "run", side_effect=subprocess.TimeoutExpired(
+                    ["godot"], 60, output=b"IMPORT OR STARTUP LOG\n",
+                ),
+            ), contextlib.redirect_stdout(io.StringIO()) as stdout, contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(check_headless_scene.main(), 1)
+                self.assertIn("IMPORT OR STARTUP LOG", stdout.getvalue())
+                self.assertIn(f"{operation} timed out after 60 seconds", stderr.getvalue())
 
 
 class HeadlessSceneSmokeTest(unittest.TestCase):
