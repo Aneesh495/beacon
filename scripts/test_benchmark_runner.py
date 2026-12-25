@@ -28,6 +28,7 @@ class BenchmarkRunnerTest(unittest.TestCase):
                 child.write_text(
                     '#!/bin/sh\n'
                     'printf "working directory: %s\\n" "$PWD"\n'
+                    'printf "Suites Executed: 1 (Passed: 1, Failed: 0)\\nTotal Assertions: 2\\nPassed Assertions: 2\\nFailed Assertions: 0\\nALL TEST SUITES PASSED FLAWLESSLY.\\n"\n'
                     f'exit {child_status}\n',
                     encoding="utf-8",
                 )
@@ -39,6 +40,26 @@ class BenchmarkRunnerTest(unittest.TestCase):
                 self.assertEqual(result.returncode, child_status, result.stderr)
                 self.assertIn(f"working directory: {root.resolve()}", result.stdout)
                 self.assertEqual("BENCHMARK COMPLETE" in result.stdout, child_status == 0)
+
+
+    def test_zero_exit_requires_consistent_complete_transcript(self):
+        summary = ("Suites Executed: 2 (Passed: 2, Failed: 0)\n"
+                   "Total Assertions: 5\nPassed Assertions: 5\nFailed Assertions: 0\n"
+                   "ALL TEST SUITES PASSED FLAWLESSLY.\n")
+        for transcript in ("", summary.replace("Passed Assertions: 5", "Passed Assertions: 4"),
+                           summary + summary, summary + "SCRIPT ERROR: failed load\n"):
+            with self.subTest(transcript=transcript), TemporaryDirectory() as work:
+                root = Path(work)
+                (root / "tools").mkdir()
+                (root / "scripts").mkdir()
+                tool = root / "tools" / RUNNER.name
+                shutil.copyfile(RUNNER, tool)
+                child = root / "scripts/run_tests.sh"
+                child.write_text("#!/bin/sh\ncat <<'EOF'\n" + transcript + "EOF\nexit 0\n")
+                child.chmod(0o755)
+                result = subprocess.run([sys.executable, str(tool)], capture_output=True, text=True, timeout=10)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("BENCHMARK COMPLETE", result.stdout)
 
 
 class ScenarioSynthesizerTest(unittest.TestCase):
