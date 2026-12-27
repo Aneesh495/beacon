@@ -118,10 +118,13 @@ def print_summary_report(metrics: Dict[str, Any]) -> None:
     print("=" * 72)
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
         print("Usage: python3 tools/telemetry_visualizer.py <path_to_telemetry.csv>")
         sys.exit(0)
-        
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        print("Usage: python3 tools/telemetry_visualizer.py <path_to_telemetry.csv>")
+        sys.exit(1)
+
     csv_file = sys.argv[1]
     records = parse_telemetry_csv(csv_file)
     if not records:
